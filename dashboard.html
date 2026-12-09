@@ -224,7 +224,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
       </table>
     </div>
     <button class="storage-refresh" id="refresh-analytics" type="button">Perbarui Statistik</button>
-    <p class="storage-footnote">Lokasi merupakan perkiraan berdasarkan alamat IP, bukan GPS atau alamat pasti. VPN dan jaringan seluler dapat memengaruhi ketepatan lokasi. Statistik bagikan menghitung penggunaan tombol bagikan, bukan memastikan pesan terkirim.</p>
+    <p class="storage-footnote">Lokasi merupakan perkiraan berdasarkan alamat IP, bukan GPS atau alamat pasti. Statistik wilayah ditampilkan pada tingkat provinsi dan Kabupaten/Kota; nama kecamatan atau lokasi yang tidak dapat dipastikan dimasukkan ke kategori Tidak Teridentifikasi. VPN dan jaringan seluler dapat memengaruhi ketepatan lokasi. Statistik bagikan menghitung penggunaan tombol bagikan, bukan memastikan pesan terkirim.</p>
   </section>
 
   <!-- DAFTAR MAJALAH TERBIT -->
@@ -448,6 +448,49 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
   }
 
 
+  // Normalisasi lokasi: dashboard hanya menampilkan wilayah administrasi
+  // Kabupaten/Kota. Nama kecamatan atau wilayah yang ambigu tidak ditebak.
+  const KOTA_KABUPATEN = new Map([
+    ["kota makassar", "Kota Makassar"],
+    ["makassar", "Kota Makassar"],
+    ["barru", "Kabupaten Barru"],
+    ["kabupaten barru", "Kabupaten Barru"],
+    ["kecamatan somba opu", "Kabupaten Gowa"],
+    ["somba opu", "Kabupaten Gowa"],
+    ["kabupaten gowa", "Kabupaten Gowa"]
+  ]);
+
+  const PROVINSI = new Set([
+    "Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau",
+    "Jambi","Sumatera Selatan","Kepulauan Bangka Belitung","Bengkulu",
+    "Lampung","DKI Jakarta","Jawa Barat","Jawa Tengah","DI Yogyakarta",
+    "Jawa Timur","Banten","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur",
+    "Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan",
+    "Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo",
+    "Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara",
+    "Maluku","Maluku Utara","Papua","Papua Barat","Papua Selatan",
+    "Papua Tengah","Papua Pegunungan","Papua Barat Daya"
+  ]);
+
+  function normalisasiKabupatenKota(raw) {
+    const value = String(raw || "").trim();
+    if (!value) return "Tidak Teridentifikasi";
+    const known = KOTA_KABUPATEN.get(value.toLowerCase());
+    if (known) return known;
+    if (/^(kabupaten|kota)\\s+/i.test(value)) return value;
+    return "Tidak Teridentifikasi";
+  }
+
+  function normalisasiProvinsi(raw, kabupatenKota) {
+    const value = String(raw || "").trim();
+    if (PROVINSI.has(value)) return value;
+    if (kabupatenKota === "Kota Makassar" ||
+        kabupatenKota === "Kabupaten Barru" ||
+        kabupatenKota === "Kabupaten Gowa") return "Sulawesi Selatan";
+    if (/^jakarta$/i.test(value)) return "DKI Jakarta";
+    return "Tidak Teridentifikasi";
+  }
+
   function isiDaftarAnalitik(id, values, labelFallback) {
     const target = document.getElementById(id);
     target.replaceChildren();
@@ -485,8 +528,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
       rows.forEach(event => {
         counts[event.event_type] = (counts[event.event_type] || 0) + 1;
         if (event.country) countries.set(event.country, (countries.get(event.country) || 0) + 1);
-        if (event.province) provinces.set(event.province, (provinces.get(event.province) || 0) + 1);
-        if (event.city) cities.set(event.city, (cities.get(event.city) || 0) + 1);
+
+        const kabupatenKota = normalisasiKabupatenKota(event.city);
+        const provinsi = normalisasiProvinsi(event.province, kabupatenKota);
+        provinces.set(provinsi, (provinces.get(provinsi) || 0) + 1);
+        cities.set(kabupatenKota, (cities.get(kabupatenKota) || 0) + 1);
+
         if (!perMagazine.has(event.magazine_id)) perMagazine.set(event.magazine_id, { reader_open:0, catalog_click:0, share_click:0 });
         const m = perMagazine.get(event.magazine_id);
         m[event.event_type] = (m[event.event_type] || 0) + 1;
