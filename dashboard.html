@@ -481,13 +481,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
     return "Tidak Teridentifikasi";
   }
 
-  function normalisasiProvinsi(raw, kabupatenKota) {
+  function normalisasiProvinsi(raw, kabupatenKota, rawCity) {
     const value = String(raw || "").trim();
     if (PROVINSI.has(value)) return value;
     if (kabupatenKota === "Kota Makassar" ||
         kabupatenKota === "Kabupaten Barru" ||
         kabupatenKota === "Kabupaten Gowa") return "Sulawesi Selatan";
-    if (/^jakarta$/i.test(value)) return "DKI Jakarta";
+    if (/^jakarta$/i.test(value) || /^jakarta$/i.test(String(rawCity || "").trim())) return "DKI Jakarta";
     return "Tidak Teridentifikasi";
   }
 
@@ -530,7 +530,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
         if (event.country) countries.set(event.country, (countries.get(event.country) || 0) + 1);
 
         const kabupatenKota = normalisasiKabupatenKota(event.city);
-        const provinsi = normalisasiProvinsi(event.province, kabupatenKota);
+        const provinsi = normalisasiProvinsi(event.province, kabupatenKota, event.city);
         provinces.set(provinsi, (provinces.get(provinsi) || 0) + 1);
         cities.set(kabupatenKota, (cities.get(kabupatenKota) || 0) + 1);
 
