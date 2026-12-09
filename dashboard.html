@@ -517,7 +517,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
     try {
       const { data: events, error } = await supabase
         .from("magazine_analytics")
-        .select("magazine_id,event_type,country,province,city,created_at")
+        .select("magazine_id,event_type,country,province,city,normalized_province,normalized_city,created_at")
         .order("created_at", { ascending: false })
         .limit(10000);
       if (error) throw error;
@@ -529,8 +529,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
         counts[event.event_type] = (counts[event.event_type] || 0) + 1;
         if (event.country) countries.set(event.country, (countries.get(event.country) || 0) + 1);
 
-        const kabupatenKota = normalisasiKabupatenKota(event.city);
-        const provinsi = normalisasiProvinsi(event.province, kabupatenKota, event.city);
+        const rawProvinsi = event.normalized_province || "Tidak Teridentifikasi";
+        const provinsi = rawProvinsi === "Daerah Khusus Ibukota Jakarta" ? "DKI Jakarta"
+          : rawProvinsi === "Daerah Istimewa Yogyakarta" ? "DI Yogyakarta"
+          : rawProvinsi;
+        const kabupatenKota = event.normalized_city || "Tidak Teridentifikasi";
         provinces.set(provinsi, (provinces.get(provinsi) || 0) + 1);
         cities.set(kabupatenKota, (cities.get(kabupatenKota) || 0) + 1);
 
