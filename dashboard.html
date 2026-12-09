@@ -448,49 +448,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7a0b4;outline-offset:3p
   }
 
 
-  // Normalisasi lokasi: dashboard hanya menampilkan wilayah administrasi
-  // Kabupaten/Kota. Nama kecamatan atau wilayah yang ambigu tidak ditebak.
-  const KOTA_KABUPATEN = new Map([
-    ["kota makassar", "Kota Makassar"],
-    ["makassar", "Kota Makassar"],
-    ["barru", "Kabupaten Barru"],
-    ["kabupaten barru", "Kabupaten Barru"],
-    ["kecamatan somba opu", "Kabupaten Gowa"],
-    ["somba opu", "Kabupaten Gowa"],
-    ["kabupaten gowa", "Kabupaten Gowa"]
-  ]);
-
-  const PROVINSI = new Set([
-    "Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau",
-    "Jambi","Sumatera Selatan","Kepulauan Bangka Belitung","Bengkulu",
-    "Lampung","DKI Jakarta","Jawa Barat","Jawa Tengah","DI Yogyakarta",
-    "Jawa Timur","Banten","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur",
-    "Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan",
-    "Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo",
-    "Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara",
-    "Maluku","Maluku Utara","Papua","Papua Barat","Papua Selatan",
-    "Papua Tengah","Papua Pegunungan","Papua Barat Daya"
-  ]);
-
-  function normalisasiKabupatenKota(raw) {
-    const value = String(raw || "").trim();
-    if (!value) return "Tidak Teridentifikasi";
-    const known = KOTA_KABUPATEN.get(value.toLowerCase());
-    if (known) return known;
-    if (/^(kabupaten|kota)\\s+/i.test(value)) return value;
-    return "Tidak Teridentifikasi";
-  }
-
-  function normalisasiProvinsi(raw, kabupatenKota, rawCity) {
-    const value = String(raw || "").trim();
-    if (PROVINSI.has(value)) return value;
-    if (kabupatenKota === "Kota Makassar" ||
-        kabupatenKota === "Kabupaten Barru" ||
-        kabupatenKota === "Kabupaten Gowa") return "Sulawesi Selatan";
-    if (/^jakarta$/i.test(value) || /^jakarta$/i.test(String(rawCity || "").trim())) return "DKI Jakarta";
-    return "Tidak Teridentifikasi";
-  }
-
   function isiDaftarAnalitik(id, values, labelFallback) {
     const target = document.getElementById(id);
     target.replaceChildren();
